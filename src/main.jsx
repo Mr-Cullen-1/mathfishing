@@ -1,7 +1,6 @@
 import React, {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -32,6 +31,9 @@ import {
 } from "lucide-react";
 import "./styles.css";
 import { AquariumSimulation } from "./aquariumSimulation";
+import { generateAnswerOptions } from "./game/answerGenerator";
+import { createNextQuestion, createProgress, recordAnswer } from "./game/progressEngine";
+import { rewardForCorrectAnswer, specialFishReward } from "./game/rewardEngine";
 
 const splashAnimation = {
   v: "5.7.4",
@@ -123,21 +125,6 @@ const levels = [
   { id: 4, title: "Lesson 4", label: "Multiplication", state: "locked" },
 ];
 
-const questions = [
-  { text: "7 + 5", answer: 12, hard: false },
-  { text: "18 − 9", answer: 9, hard: false },
-  { text: "6 × 4", answer: 24, hard: true },
-  { text: "15 + 8", answer: 23, hard: false },
-  { text: "36 ÷ 6", answer: 6, hard: true },
-  { text: "24 − 7", answer: 17, hard: false },
-  { text: "8 × 7", answer: 56, hard: true },
-  { text: "19 + 14", answer: 33, hard: false },
-  { text: "45 ÷ 5", answer: 9, hard: true },
-  { text: "31 − 16", answer: 15, hard: false },
-  { text: "9 × 8", answer: 72, hard: true },
-  { text: "27 + 16", answer: 43, hard: false },
-];
-
 const translations = {
   uz: {
     nav: { courses: "Kurslar", certificates: "Sertifikatlar" },
@@ -176,16 +163,19 @@ const mathFishingStyles = `
   .mf-fish{position:absolute;width:120px;height:70px;padding:0;border:0;background:transparent;cursor:pointer;filter:drop-shadow(0 9px 8px rgba(0,67,90,.18))}
   .mf-fish svg{width:100%;height:100%;display:block}
   .mf-fish-shine{position:absolute;right:7px;top:0;color:#fff4a6;font-size:22px;text-shadow:0 2px 6px rgba(255,160,0,.4)}
-  .mf-hook{position:absolute;z-index:12;left:50%;top:38%;width:70px;height:190px;transform:translateX(-50%);pointer-events:none}
+  .mf-hook{position:absolute;left:0;top:0;z-index:20;width:70px;height:190px;pointer-events:none;will-change:transform}
   .mf-hook-line{position:absolute;left:34px;top:0;width:3px;height:160px;background:rgba(255,255,255,.75);box-shadow:0 0 4px rgba(0,0,0,.15)}
   .mf-hook-metal{position:absolute;left:20px;top:146px;color:#dce7ed;font-size:54px;font-family:Georgia,serif;transform:rotate(90deg)}
+  .mf-hook-catch-fish{position:absolute;left:-25px;top:150px;width:120px;height:67px;filter:drop-shadow(0 8px 6px rgba(0,67,90,.28));transform-origin:50% 18%}
+  .mf-hook-catch-fish svg{display:block;width:100%;height:100%}
   .mf-basket-wrap{position:absolute;z-index:11;left:26px;bottom:22px;width:160px;text-align:center}
   .mf-basket{position:relative;height:92px}
-  .mf-basket-body{position:absolute;left:18px;bottom:2px;width:124px;height:58px;border-radius:16px 16px 34px 34px;background:linear-gradient(#c77a2e,#8f4e19);border:4px solid #6f3c18;box-shadow:0 9px 0 rgba(68,45,24,.22)}
-  .mf-basket-rim{position:absolute;z-index:3;left:9px;bottom:46px;width:142px;height:28px;border-radius:50%;background:#e7a64e;border:4px solid #6f3c18}
-  .mf-basket-handle{position:absolute;left:37px;bottom:48px;width:88px;height:52px;border:6px solid #70411e;border-bottom:0;border-radius:60px 60px 0 0;opacity:.9}
-  .mf-basket-fish-stack{position:absolute;z-index:4;left:30px;bottom:48px;display:flex;gap:-2px}
-  .mf-basket-mini-fish{font-size:28px;display:inline-block;filter:drop-shadow(0 3px 3px rgba(0,0,0,.2))}
+  .mf-basket-body{position:absolute;z-index:2;left:18px;bottom:2px;width:124px;height:58px;border-radius:16px 16px 34px 34px;background:linear-gradient(#c77a2e,#8f4e19);border:4px solid #6f3c18;box-shadow:0 9px 0 rgba(68,45,24,.22)}
+  .mf-basket-rim{position:absolute;z-index:4;left:9px;bottom:46px;width:142px;height:28px;border-radius:50%;background:#e7a64e;border:4px solid #6f3c18}
+  .mf-basket-handle{position:absolute;z-index:5;left:37px;bottom:48px;width:88px;height:52px;border:6px solid #70411e;border-bottom:0;border-radius:60px 60px 0 0;opacity:.9}
+  .mf-basket-fish-stack{position:absolute;z-index:3;left:28px;bottom:28px;display:flex;align-items:flex-end;gap:-7px;max-width:104px;overflow:hidden}
+  .mf-basket-mini-fish{display:inline-block;width:36px;height:24px;font-size:0;filter:drop-shadow(0 3px 3px rgba(0,0,0,.2))}
+  .mf-basket-mini-fish svg{display:block;width:100%;height:100%}
   .mf-basket-label{display:block;margin-top:3px;color:#fff;font-size:11px;font-weight:800;background:rgba(19,71,88,.48);padding:5px 9px;border-radius:999px}
   .mf-question-panel{display:flex;flex-direction:column;justify-content:center;gap:16px;padding:28px;background:#fff;border-radius:28px;box-shadow:0 16px 50px rgba(20,30,50,.08)}
   .mf-question-card{padding:25px 24px 22px;border:1px solid #edf0f3;border-radius:22px;background:#fff8e5;box-shadow:0 8px 24px rgba(255,168,32,.10);text-align:center}
@@ -203,7 +193,7 @@ const mathFishingStyles = `
   .mf-wrong-x{width:108px;height:108px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(224,44,55,.76);box-shadow:0 12px 34px rgba(180,20,30,.25)}
   @media (max-width:1100px){.mf-game-layout{grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr)}.mf-question-card strong{font-size:36px}.answer-card{min-height:92px;font-size:28px}}
   @media (max-width:820px){.mf-game-layout{grid-template-columns:1fr;min-height:auto}.mf-water{min-height:56vh}.mf-question-panel{padding:18px}.mf-basket-wrap{transform:scale(.85);transform-origin:left bottom}.mf-question-card strong{font-size:34px}.answer-card{min-height:82px;font-size:27px}}
-  @media (max-width:560px){.mf-game-layout{padding:10px;gap:10px}.mf-water{min-height:48vh;border-radius:22px}.mf-question-panel{border-radius:22px;padding:14px}.mf-game-head{padding-inline:10px}.mf-game-head .game-stats{gap:5px}.mf-game-head .stat{padding:7px 9px;font-size:12px}.mf-water-title{left:16px;top:15px}.mf-fish{width:92px;height:54px}.mf-question-card{padding:18px}.mf-question-card strong{font-size:30px}.answer-grid{gap:10px}.answer-card{min-height:72px;border-radius:16px;font-size:25px;box-shadow:0 6px 0 #dcecf1}.mf-basket-wrap{left:12px;bottom:12px;transform:scale(.7);transform-origin:left bottom}.mf-hook{left:52%;top:35%;transform:translateX(-50%) scale(.78)}}
+  @media (max-width:560px){.mf-game-layout{padding:10px;gap:10px}.mf-water{min-height:48vh;border-radius:22px}.mf-question-panel{border-radius:22px;padding:14px}.mf-game-head{padding-inline:10px}.mf-game-head .game-stats{gap:5px}.mf-game-head .stat{padding:7px 9px;font-size:12px}.mf-water-title{left:16px;top:15px}.mf-fish{width:92px;height:54px}.mf-question-card{padding:18px}.mf-question-card strong{font-size:30px}.answer-grid{gap:10px}.answer-card{min-height:72px;border-radius:16px;font-size:25px;box-shadow:0 6px 0 #dcecf1}.mf-basket-wrap{left:12px;bottom:12px;transform:scale(.7);transform-origin:left bottom}.mf-hook{transform:scale(.78);transform-origin:top left}}
 `;
 
 function MathFishingStyleInjector() {
@@ -225,11 +215,20 @@ function LanguageSwitch({ language, setLanguage }) {
   return <div className="language-switch" aria-label="Tilni tanlash"><button type="button" className={language === "ru" ? "active" : ""} onClick={() => setLanguage("ru")}>RU</button><span>|</span><button type="button" className={language === "uz" ? "active" : ""} onClick={() => setLanguage("uz")}>UZ</button></div>;
 }
 
-const choiceSet = (question) => {
-  const values = new Set([question.answer]);
-  const shifts = question.hard ? [-8, -5, 4, 7] : [-3, -2, 2, 4];
-  shifts.forEach((shift) => values.add(Math.max(0, question.answer + shift)));
-  return [...values].slice(0, 4).sort(() => Math.random() - 0.5);
+const DEFAULT_GAME_PROFILE = {
+  grade: 1,
+  topicIds: ["addition_subtraction_10"],
+};
+
+const createRound = (profile, mode) => {
+  const progress = createProgress({ ...profile, mode });
+  const question = createNextQuestion(progress);
+  return { progress, question, answers: generateAnswerOptions(question) };
+};
+
+const createNextRound = (progress) => {
+  const question = createNextQuestion(progress);
+  return { progress, question, answers: generateAnswerOptions(question) };
 };
 
 function Brand({ compact = false }) {
@@ -680,7 +679,16 @@ function Countdown({ done, language, setLanguage }) {
   );
 }
 
-function FishSprite({ type = "blue", fishId, setNode, onClick, label, ariaLabel }) {
+const NORMAL_FISH = [
+  { id: "normal-blue-1", type: "blue" },
+  { id: "normal-blue-2", type: "blue" },
+  { id: "normal-orange-1", type: "orange" },
+  { id: "normal-orange-2", type: "orange" },
+  { id: "normal-purple-1", type: "purple" },
+  { id: "normal-purple-2", type: "purple" },
+];
+
+function FishArtwork({ type = "blue", idPrefix = "fish" }) {
   const palette = {
     blue: { body: "#4d9eea", light: "#bfe9ff", dark: "#2366a5" },
     orange: { body: "#ff9d42", light: "#ffd28d", dark: "#d96b18" },
@@ -689,7 +697,36 @@ function FishSprite({ type = "blue", fishId, setNode, onClick, label, ariaLabel 
     gold: { body: "#ffb928", light: "#fff3a3", dark: "#d98400" },
   };
   const c = palette[type] || palette.blue;
+  const gradientId = `fish-${idPrefix}`;
 
+  return (
+    <svg viewBox="0 0 180 100" role="img" aria-hidden="true">
+      <defs>
+        <linearGradient id={gradientId} x1="0" x2="1">
+          <stop offset="0" stopColor={c.light} />
+          <stop offset=".48" stopColor={c.body} />
+          <stop offset="1" stopColor={c.dark} />
+        </linearGradient>
+      </defs>
+
+      <g className="aquarium-fish-body">
+        <path
+          d="M42 50 C60 16 113 13 145 40 C158 51 158 61 145 69 C113 88 60 84 42 50Z"
+          fill={`url(#${gradientId})`}
+        />
+        <path className="aquarium-tail-base" d="M42 50 L8 22 L17 50 L8 78 Z" fill={c.dark} />
+        <path className="aquarium-tail-tip" d="M17 50 L-1 31 L3 50 L-1 69 Z" fill={c.dark} opacity=".92" />
+        <path d="M78 23 C92 28 103 35 110 48 C101 43 90 40 79 40 Z" fill="rgba(255,255,255,.25)" />
+        <circle cx="126" cy="42" r="6.5" fill="#fff" />
+        <circle cx="128" cy="42" r="3.5" fill="#17283b" />
+        <path d="M106 69 C118 73 130 73 139 67" fill="none" stroke="rgba(255,255,255,.42)" strokeWidth="3" strokeLinecap="round" />
+        <path className="aquarium-fish-fin" d="M91 78 L82 93 L108 81 Z" fill={c.dark} opacity=".85" />
+      </g>
+    </svg>
+  );
+}
+
+function FishSprite({ type = "blue", fishId, setNode, onClick, label, ariaLabel }) {
   return (
     <button
       type="button"
@@ -699,48 +736,7 @@ function FishSprite({ type = "blue", fishId, setNode, onClick, label, ariaLabel 
       aria-label={ariaLabel}
       tabIndex={onClick ? 0 : -1}
     >
-      <svg viewBox="0 0 180 100" role="img" aria-hidden="true">
-        <defs>
-          <linearGradient id={`fish-${type}`} x1="0" x2="1">
-            <stop offset="0" stopColor={c.light} />
-            <stop offset=".48" stopColor={c.body} />
-            <stop offset="1" stopColor={c.dark} />
-          </linearGradient>
-        </defs>
-
-        <g className="aquarium-fish-body">
-          <path
-            d="M42 50 C60 16 113 13 145 40 C158 51 158 61 145 69 C113 88 60 84 42 50Z"
-            fill={`url(#fish-${type})`}
-          />
-
-          <path
-            className="aquarium-tail-base"
-            d="M42 50 L8 22 L17 50 L8 78 Z"
-            fill={c.dark}
-          />
-
-          <path className="aquarium-tail-tip" d="M17 50 L-1 31 L3 50 L-1 69 Z" fill={c.dark} opacity=".92" />
-
-          <path
-            d="M78 23 C92 28 103 35 110 48 C101 43 90 40 79 40 Z"
-            fill="rgba(255,255,255,.25)"
-          />
-
-          <circle cx="126" cy="42" r="6.5" fill="#fff" />
-          <circle cx="128" cy="42" r="3.5" fill="#17283b" />
-
-          <path
-            d="M106 69 C118 73 130 73 139 67"
-            fill="none"
-            stroke="rgba(255,255,255,.42)"
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-
-          <path className="aquarium-fish-fin" d="M91 78 L82 93 L108 81 Z" fill={c.dark} opacity=".85" />
-        </g>
-      </svg>
+      <FishArtwork type={type} idPrefix={fishId} />
 
       {(type === "coin" || type === "gold") && (
         <span className="mf-fish-shine">✦</span>
@@ -772,7 +768,7 @@ function Aquarium({ containerRef, simulationRef, coinFish, goldFish, onCoinColle
     });
     engineRef.current = engine;
     simulationRef.current = engine;
-    ["blue", "orange", "purple"].forEach((type) => engine.addFish({ id: `normal-${type}`, type }));
+    NORMAL_FISH.forEach((fish) => engine.addFish(fish));
     nodesRef.current.forEach((node, id) => engine.attachNode(id, node));
     if (!reduceMotion) engine.start();
     return () => {
@@ -809,8 +805,8 @@ function Aquarium({ containerRef, simulationRef, coinFish, goldFish, onCoinColle
 
   return (
     <div className="mf-fish-school" aria-label={copy.swimmingFish}>
-      {["blue", "orange", "purple"].map((type) => (
-        <FishSprite key={type} fishId={`normal-${type}`} type={type} setNode={setNode} ariaLabel={copy.swimmingFish} />
+      {NORMAL_FISH.map((fish) => (
+        <FishSprite key={fish.id} fishId={fish.id} type={fish.type} setNode={setNode} ariaLabel={copy.swimmingFish} />
       ))}
       {coinFish && (
         <FishSprite
@@ -836,28 +832,59 @@ function Aquarium({ containerRef, simulationRef, coinFish, goldFish, onCoinColle
   );
 }
 
-function FishingHook({ visible, fishId, onComplete, reduceMotion = false }) {
+function FishingHook({ catchState, target, onStageComplete, reduceMotion = false }) {
+  const visible = target && !["idle", "delivered", "miss-feedback"].includes(catchState);
+  const targetPosition = target && { x: target.x - 34, y: target.y - 158 };
+  const liftPosition = target && { x: target.x - 34, y: Math.max(-98, target.y - 338) };
+  const basketPosition = target && { x: target.basket.x - 34, y: target.basket.y - 172 };
+  const hasFish = ["hooking", "caught", "lifting", "delivering", "dropping"].includes(catchState);
+  const moves = ["targeting", "lifting", "delivering", "miss"].includes(catchState);
+  const initial = catchState === "targeting" || catchState === "miss"
+    ? { x: targetPosition.x, y: -190, opacity: 0, scale: 0.92 }
+    : false;
+  const animate = catchState === "targeting"
+    ? { ...targetPosition, opacity: 1, scale: 1 }
+    : catchState === "lifting"
+      ? liftPosition
+      : catchState === "delivering" || catchState === "dropping"
+        ? basketPosition
+        : catchState === "miss"
+          ? { x: [targetPosition.x, targetPosition.x + 10, targetPosition.x], y: [-190, targetPosition.y, -190], opacity: [0, 1, 0.96], scale: 1 }
+          : targetPosition;
+  const duration = catchState === "targeting" ? 0.44 : catchState === "lifting" ? 0.34 : catchState === "delivering" ? 0.5 : 0.62;
+
   return (
     <AnimatePresence>
       {visible && (
         <motion.div
           className="mf-hook"
-          initial={reduceMotion ? false : { y: -84, opacity: 0, scale: 0.8 }}
-          animate={reduceMotion ? { opacity: 1 } : { y: [-84, 4, 0], opacity: 1, scale: [0.8, 1.04, 1] }}
-          exit={{ y: 80, opacity: 0, scale: 0.8 }}
-          transition={{ duration: 0.34, times: [0, 0.82, 1], ease: "easeOut" }}
-          key={fishId}
-          onAnimationComplete={onComplete}
+          initial={reduceMotion ? false : initial}
+          animate={animate}
+          transition={{ duration: reduceMotion ? 0.01 : duration, ease: catchState === "miss" ? "easeInOut" : "easeOut" }}
+          key={target.id}
+          onAnimationComplete={moves ? () => onStageComplete(catchState) : undefined}
         >
           <span className="mf-hook-line" />
           <span className="mf-hook-metal">J</span>
+          {hasFish && (
+            <motion.div
+              key={`${target.id}-${catchState}`}
+              className="mf-hook-catch-fish"
+              initial={catchState === "hooking" ? { opacity: 0, scale: 0.64, rotate: -18 } : false}
+              animate={catchState === "dropping" ? { y: 31, opacity: 0, scale: 0.82, rotate: 8 } : catchState === "caught" ? { y: [0, -4, 0], rotate: [0, 4, 0] } : { opacity: 1, scale: 1, rotate: 0 }}
+              transition={{ duration: reduceMotion ? 0.01 : catchState === "dropping" ? 0.2 : 0.14, ease: "easeOut" }}
+              onAnimationComplete={catchState === "hooking" || catchState === "caught" || catchState === "dropping" ? () => onStageComplete(catchState) : undefined}
+            >
+              <FishArtwork type={target.type} idPrefix={`caught-${target.id}`} />
+            </motion.div>
+          )}
         </motion.div>
       )}
     </AnimatePresence>
   );
 }
 
-function FishingBasket({ catches, label, ariaLabel }) {
+function FishingBasket({ catches, label, ariaLabel, onDeliveryComplete, reduceMotion = false }) {
   const visibleFish = catches.slice(-8);
   return (
     <motion.div
@@ -865,8 +892,9 @@ function FishingBasket({ catches, label, ariaLabel }) {
       className="mf-basket-wrap"
       aria-label={ariaLabel}
       initial={false}
-      animate={{ y: [0, -7, 0], scale: [1, 1.035, 1] }}
-      transition={{ duration: 0.34, times: [0, 0.55, 1], ease: "easeOut" }}
+      animate={reduceMotion ? { y: 0, scale: 1 } : { y: [0, -7, 0], scale: [1, 1.035, 1] }}
+      transition={{ duration: reduceMotion ? 0.01 : 0.34, times: [0, 0.55, 1], ease: "easeOut" }}
+      onAnimationComplete={onDeliveryComplete}
     >
       <div className="mf-basket">
         <div className="mf-basket-fish-stack">
@@ -875,9 +903,11 @@ function FishingBasket({ catches, label, ariaLabel }) {
               key={`${fish.id}-${i}`}
               initial={{ y: -36, scale: 0.3, opacity: 0, rotate: -12 }}
               animate={{ y: 0, scale: 1, opacity: 1, rotate: (i % 3 - 1) * 5 }}
-              transition={{ type: "spring", stiffness: 360, damping: 18 }}
+              transition={reduceMotion ? { duration: 0.01 } : { type: "spring", stiffness: 360, damping: 18 }}
+              onAnimationComplete={i === visibleFish.length - 1 ? onDeliveryComplete : undefined}
               className={`mf-basket-mini-fish mf-mini-${fish.type}`}
             >
+              <FishArtwork type={fish.type} idPrefix={`basket-${fish.id}`} />
               🐟
             </motion.span>
           ))}
@@ -891,10 +921,10 @@ function FishingBasket({ catches, label, ariaLabel }) {
   );
 }
 
-function Game({ finish, language, setLanguage, difficulty }) {
+function Game({ finish, language, setLanguage, difficulty, profile = DEFAULT_GAME_PROFILE }) {
   const copy = translations[language].game;
   const reduceMotion = useReducedMotion();
-  const [index, setIndex] = useState(0);
+  const [round, setRound] = useState(() => createRound(profile, difficulty));
   const [time, setTime] = useState(60);
   const [score, setScore] = useState(0);
   const [coins, setCoins] = useState(0);
@@ -903,17 +933,16 @@ function Game({ finish, language, setLanguage, difficulty }) {
   const [catches, setCatches] = useState([]);
   const [coinFish, setCoinFish] = useState(null);
   const [goldFish, setGoldFish] = useState(null);
-  const [caughtFishId, setCaughtFishId] = useState(null);
-  const [hookVisible, setHookVisible] = useState(false);
+  const [catchState, setCatchState] = useState("idle");
+  const [catchTarget, setCatchTarget] = useState(null);
   const [lockInput, setLockInput] = useState(false);
   const [startTime] = useState(() => Date.now());
   const timer = useRef(null);
   const aquariumRef = useRef(null);
   const waterRef = useRef(null);
-
-  const question = questions[index % questions.length];
-  const answers = useMemo(() => choiceSet(question), [index, question]);
-  const fishTypes = ["blue", "orange", "purple"];
+  const pendingRound = useRef(null);
+  const finished = useRef(false);
+  const { progress, question, answers } = round;
 
   useEffect(() => {
     timer.current = setInterval(() => {
@@ -924,7 +953,10 @@ function Game({ finish, language, setLanguage, difficulty }) {
 
   useEffect(() => {
     if (time <= 0) {
+      if (finished.current) return;
+      finished.current = true;
       clearInterval(timer.current);
+      if (catchTarget?.id) aquariumRef.current?.releaseCatch(catchTarget.id);
       finish({
         score,
         coins,
@@ -937,28 +969,56 @@ function Game({ finish, language, setLanguage, difficulty }) {
         duration: Math.round((Date.now() - startTime) / 1000),
       });
     }
-  }, [time, score, coins, combo, catches, finish, startTime]);
+  }, [time, score, coins, combo, catches, finish, startTime, catchTarget]);
 
   useEffect(() => {
-    if ((index + 1) % 5 === 0) {
-      const id = `coin-${index}`;
-      setCoinFish({ id, reward: difficulty === "hard" ? 2 : 1 });
+    if (progress.attempts > 0 && progress.attempts % 5 === 0) {
+      const id = `coin-${progress.attempts}`;
+      setCoinFish({ id, reward: specialFishReward(difficulty, "coin") });
     }
-  }, [index, difficulty]);
+  }, [progress.attempts, difficulty]);
 
   useEffect(() => {
-    if ((index + 1) % 10 === 0 || combo === 10) {
-      const id = `gold-${index}-${combo}`;
-      setGoldFish({ id, reward: difficulty === "hard" ? 20 : 10 });
+    if ((progress.attempts > 0 && progress.attempts % 10 === 0) || combo === 10) {
+      const id = `gold-${progress.attempts}-${combo}`;
+      setGoldFish({ id, reward: specialFishReward(difficulty, "gold") });
     }
-  }, [index, combo, difficulty]);
+  }, [progress.attempts, combo, difficulty]);
 
-  const catchFish = useCallback((type = fishTypes[index % fishTypes.length]) => {
-    const fishId = `normal-${type}`;
-    if (!aquariumRef.current?.catchFish(fishId)) return;
-    setCaughtFishId(fishId);
-    setHookVisible(true);
-  }, [index]);
+  const completeRound = useCallback(() => {
+    const pending = pendingRound.current;
+    if (!pending || finished.current) return;
+    pendingRound.current = null;
+    setFeedback(null);
+    setRound(createNextRound(pending.nextProgress));
+    setCatchTarget(null);
+    setCatchState("idle");
+    setLockInput(false);
+  }, []);
+
+  const startCatch = useCallback(() => {
+    const engine = aquariumRef.current;
+    const fish = engine?.getCatchTarget();
+    if (!fish) return false;
+    setCatchTarget({ ...fish, basket: engine.getBasketTarget() });
+    setCatchState("targeting");
+    return true;
+  }, []);
+
+  const startMiss = useCallback(() => {
+    const engine = aquariumRef.current;
+    const basket = engine?.getBasketTarget();
+    if (!basket) return false;
+    setCatchTarget({
+      id: `miss-${Date.now()}`,
+      type: "blue",
+      x: Math.max(150, basket.x + 170),
+      y: Math.max(150, basket.y - 175),
+      basket,
+    });
+    setCatchState("miss");
+    return true;
+  }, []);
 
   const collectBonusFish = (kind) => {
     if (kind === "coin" && coinFish) {
@@ -976,8 +1036,8 @@ function Game({ finish, language, setLanguage, difficulty }) {
 
   const receiveCatch = useCallback((fish) => {
     setCatches((items) => [...items, { id: `${fish.type}-${Date.now()}`, type: fish.type }]);
-    setCaughtFishId(null);
-    setHookVisible(false);
+    setCatchState("delivered");
+    setFeedback({ correct: true, bonus: pendingRound.current?.bonus ?? 0, type: "catch" });
   }, []);
 
   const expireSpecialFish = useCallback((fish) => {
@@ -985,35 +1045,74 @@ function Game({ finish, language, setLanguage, difficulty }) {
     if (fish.type === "gold") setGoldFish((current) => current?.id === fish.id ? null : current);
   }, []);
 
+  const handleCatchStageComplete = useCallback((stage) => {
+    if (!catchTarget || finished.current) return;
+    if (stage === "targeting") {
+      if (aquariumRef.current?.attachFishToHook(catchTarget.id)) setCatchState("hooking");
+      return;
+    }
+    if (stage === "hooking") {
+      setCatchState("caught");
+      return;
+    }
+    if (stage === "caught") {
+      setCatchState("lifting");
+      return;
+    }
+    if (stage === "lifting") {
+      setCatchState("delivering");
+      return;
+    }
+    if (stage === "delivering") {
+      setCatchState("dropping");
+      return;
+    }
+    if (stage === "dropping") {
+      aquariumRef.current?.deliverFish(catchTarget.id);
+      return;
+    }
+    if (stage === "miss") {
+      setCatchState("miss-feedback");
+      setFeedback({ correct: false, bonus: 0, type: "wrong" });
+    }
+  }, [catchTarget]);
+
+  const finishMiss = useCallback(() => {
+    if (catchState === "miss-feedback") completeRound();
+  }, [catchState, completeRound]);
+
+  const finishDelivery = useCallback(() => {
+    if (catchState === "delivered") completeRound();
+  }, [catchState, completeRound]);
+
   const select = (value) => {
-    if (lockInput || feedback) return;
+    if (lockInput || feedback || catchState !== "idle" || finished.current) return;
     setLockInput(true);
 
     const correct = value === question.answer;
+    const nextProgress = recordAnswer(progress, question, correct);
     if (correct) {
+      if (!startCatch()) {
+        setLockInput(false);
+        return;
+      }
       const nextCombo = combo + 1;
-      const pointGain = difficulty === "hard" ? 10 : 5;
-      const comboCoin =
-        nextCombo === 3 ? 1 : nextCombo === 5 ? 3 : nextCombo === 10 ? 5 : 0;
-      const hardCoin = difficulty === "hard" ? comboCoin * 2 : comboCoin;
+      const reward = rewardForCorrectAnswer({ mode: difficulty, nextCombo });
+      pendingRound.current = { nextProgress, bonus: reward.coins };
 
-      setScore((s) => s + pointGain);
+      setScore((s) => s + reward.points);
       setTime((t) => Math.min(60, +(t + 0.5).toFixed(1)));
       setCombo(nextCombo);
-      setCoins((c) => c + hardCoin);
-      catchFish();
-      setFeedback({ correct: true, bonus: hardCoin, type: "catch" });
+      setCoins((c) => c + reward.coins);
     } else {
+      pendingRound.current = { nextProgress, bonus: 0 };
       setTime((t) => Math.max(0, +(t - 3).toFixed(1)));
       setCombo(0);
-      setFeedback({ correct: false, bonus: 0, type: "wrong" });
+      if (!startMiss()) {
+        setFeedback({ correct: false, bonus: 0, type: "wrong" });
+        setCatchState("miss-feedback");
+      }
     }
-
-    setTimeout(() => {
-      setFeedback(null);
-      setIndex((i) => i + 1);
-      setLockInput(false);
-    }, correct ? 320 : 420);
   };
 
   return (
@@ -1044,7 +1143,7 @@ function Game({ finish, language, setLanguage, difficulty }) {
           ))}
 
           <div className="mf-water-title">
-            <b>{difficulty === "hard" ? copy.hardModeTitle : copy.regular}</b>
+            <b>{question.difficulty === "hard" ? copy.hardModeTitle : copy.regular}</b>
             <span>{combo < 2 ? copy.comboStart : `${combo} ${copy.combo} · ${copy.keepSwimming}`}</span>
           </div>
 
@@ -1061,9 +1160,20 @@ function Game({ finish, language, setLanguage, difficulty }) {
             reduceMotion={reduceMotion}
           />
 
-          <FishingHook visible={hookVisible} fishId={caughtFishId} reduceMotion={reduceMotion} />
+          <FishingHook
+            catchState={catchState}
+            target={catchTarget}
+            onStageComplete={handleCatchStageComplete}
+            reduceMotion={reduceMotion}
+          />
 
-          <FishingBasket catches={catches} label={copy.basket} ariaLabel={copy.caughtFishBasket} />
+          <FishingBasket
+            catches={catches}
+            label={copy.basket}
+            ariaLabel={copy.caughtFishBasket}
+            onDeliveryComplete={finishDelivery}
+            reduceMotion={reduceMotion}
+          />
 
           <AnimatePresence>
             {feedback?.type === "wrong" && (
@@ -1073,6 +1183,7 @@ function Game({ finish, language, setLanguage, difficulty }) {
                 animate={reduceMotion ? { opacity: 1 } : { opacity: 1, x: [0, -10, 10, -7, 0] }}
                 transition={{ duration: 0.36, ease: "easeInOut" }}
                 exit={{ opacity: 0 }}
+                onAnimationComplete={finishMiss}
               >
                 <motion.div
                   className="mf-wrong-x"
@@ -1104,22 +1215,22 @@ function Game({ finish, language, setLanguage, difficulty }) {
 
         <aside className="mf-question-panel">
           <motion.div
-            key={index}
+            key={`${progress.attempts}-${question.id}`}
             className="mf-question-card"
             initial={reduceMotion ? false : { opacity: 0, y: -12, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: "spring", stiffness: 300, damping: 21 }}
           >
             <span className="mf-question-kicker">{copy.question}</span>
-            <strong>{question.text} = ?</strong>
-            <small>{difficulty === "hard" ? copy.pointsHard : copy.pointsNormal}</small>
+            <strong>{question.text}{question.text.includes("=") || question.text.endsWith("?") ? "" : " = ?"}</strong>
+            <small>{question.difficulty === "hard" ? copy.pointsHard : copy.pointsNormal}</small>
           </motion.div>
 
           <div className="answer-grid">
             {answers.map((answer, position) => (
               <motion.button
                 type="button"
-                key={`${index}-${answer}`}
+                key={`${progress.attempts}-${answer}`}
                 className="answer-card"
                 disabled={lockInput}
                 onClick={() => select(answer)}
@@ -1271,7 +1382,7 @@ function AppRouter() {
     return <Instruction onBack={() => setScreen("roadmap")} onStart={play} language={language} setLanguage={setLanguage} />;
   if (screen === "countdown")
     return <Countdown done={() => setScreen("game")} language={language} setLanguage={setLanguage} />;
-  if (screen === "game") return <Game finish={finish} language={language} setLanguage={setLanguage} difficulty={difficulty} />;
+  if (screen === "game") return <Game finish={finish} language={language} setLanguage={setLanguage} difficulty={difficulty} profile={DEFAULT_GAME_PROFILE} />;
   if (screen === "results")
     return (
       <Results

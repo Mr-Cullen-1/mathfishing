@@ -518,6 +518,7 @@ button { font: inherit; cursor: pointer; border: 0; }
 .junior-header-actions .language-switch button.active { background: #fff; }
 .topbar-tools { display: flex; align-items: center; gap: 16px; }
 .countdown > .language-switch { position: absolute; top: 24px; right: 34px; color: #176984; background: #ffffffcc; }
+.game-head .brand-robot { width: 124px; height: 42px; object-position: left center; }
 .game-head .language-switch { margin-left: auto; margin-right: 12px; }
 .result-nav { display: grid; grid-template-columns: 1fr auto 1fr; }
 .result-nav .brand-robot { width: 130px; height: 42px; object-position: left center; }
@@ -641,6 +642,7 @@ button { font: inherit; cursor: pointer; border: 0; }
   .topbar-tools { gap: 9px; }
   .language-switch { min-height: 34px; }
   .result-nav .brand-robot { width: 92px; height: 34px; }
+  .game-head .brand-robot { width: 92px; height: 34px; }
   .language-switch button { width: 25px; height: 25px; font-size: 10px; }
   .countdown > .language-switch { top: 16px; right: 16px; }
   .game-head .language-switch { margin-right: 6px; }

@@ -127,6 +127,65 @@ export class AquariumSimulation {
     this.fish.delete(id);
   }
 
+  getCatchTarget() {
+    const candidates = [...this.fish.values()].filter(
+      (fish) => !fish.special && fish.mode === "swimming" && fish.element,
+    );
+    if (!candidates.length) return null;
+    const fish = candidates[Math.floor(Math.random() * candidates.length)];
+    fish.mode = "reserved";
+    fish.velocity.x = 0;
+    fish.velocity.y = 0;
+    fish.target = null;
+    this.renderFish(fish);
+    return {
+      id: fish.id,
+      type: fish.type,
+      x: fish.x,
+      y: fish.y,
+      heading: fish.heading,
+      scale: fish.scale,
+    };
+  }
+
+  getBasketTarget() {
+    return {
+      x: Math.min(92, this.bounds.width * 0.2),
+      y: Math.max(80, this.bounds.height - 104),
+    };
+  }
+
+  attachFishToHook(id) {
+    const fish = this.fish.get(id);
+    if (!fish || fish.mode !== "reserved") return false;
+    fish.mode = "captured";
+    this.renderFish(fish);
+    return true;
+  }
+
+  deliverFish(id) {
+    const fish = this.fish.get(id);
+    if (!fish || fish.mode !== "captured") return false;
+    const delivered = { id: fish.id, type: fish.type };
+    fish.mode = "respawning";
+    fish.hiddenUntil = performance.now() / 1000 + 0.35;
+    fish.spawnFromEdge = true;
+    this.renderFish(fish);
+    this.onDeliver?.(delivered);
+    return true;
+  }
+
+  releaseCatch(id) {
+    const fish = this.fish.get(id);
+    if (!fish || (fish.mode !== "reserved" && fish.mode !== "captured")) return false;
+    fish.mode = "swimming";
+    fish.target = null;
+    fish.targetSpeed = randomBetween(fish.minSpeed, fish.maxSpeed * 0.82);
+    fish.speedIn = randomBetween(0.8, 1.6);
+    this.renderFish(fish);
+    return true;
+  }
+
   catchFish(id) {
     const fish = this.fish.get(id);
     if (!fish || fish.mode !== "swimming") return false;
@@ -140,24 +199,10 @@ export class AquariumSimulation {
   }
 
   takeCatchCandidate() {
-    const candidates = [...this.fish.values()].filter(
-      (fish) => !fish.special && fish.mode === "swimming" && fish.element,
-    );
-    if (!candidates.length) return null;
-    const fish = candidates[Math.floor(Math.random() * candidates.length)];
-    fish.mode = "captured";
-    if (fish.element) {
-      fish.element.style.opacity = "0";
-      fish.element.style.pointerEvents = "none";
-    }
-    return {
-      id: fish.id,
-      type: fish.type,
-      x: fish.x,
-      y: fish.y,
-      heading: fish.heading,
-      scale: fish.scale,
-    };
+    const fish = this.getCatchTarget();
+    if (!fish) return null;
+    this.attachFishToHook(fish.id);
+    return fish;
   }
 
   finishCatch(id) {
@@ -201,7 +246,7 @@ export class AquariumSimulation {
       if (elapsed >= fish.hiddenUntil) this.respawn(fish);
       return;
     }
-    if (fish.mode === "captured") return;
+    if (fish.mode === "captured" || fish.mode === "reserved") return;
 
     if (fish.special && fish.lifetime != null) {
       fish.lifetime -= dt;
@@ -358,7 +403,7 @@ export class AquariumSimulation {
 
   renderFish(fish) {
     if (!fish.element) return;
-    const hidden = fish.mode === "respawning";
+    const hidden = fish.mode === "respawning" || fish.mode === "captured";
     const wave = Math.sin(fish.tailPhase);
     const delayedWave = Math.sin(fish.tailPhase - 0.75);
     const bodyWave = Math.sin(fish.phase * 1.5) * 0.55;
