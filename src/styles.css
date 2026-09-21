@@ -41,7 +41,7 @@ button { font: inherit; cursor: pointer; border: 0; }
 @media (min-width:1351px) { .grade-map { top:-14px; left:-40px; } }
 
 /* Current node faithfully follows the original platform asset and inner button. */
-.grade-map { margin-top:54px; }.checkpoint.current { width:103px; height:82px; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; color:#fff; transform:none !important; }.checkpoint.current::before { content:""; position:absolute; inset:0; background-image:url('/junior/checkpoint-completed.BpcKiCs4.png'); background-repeat:no-repeat; background-size:227px 130px; background-position:-62px -24px; }.checkpoint.current::after { content:""; position:absolute; left:50%; top:43.9%; width:45px; height:45px; border:1px solid #ffc640; border-radius:50%; background:linear-gradient(180deg,#ffbd28,#ffad0b 72%,#fba000); box-shadow:inset 0 2px 2px #ffefb7a6,0 3px #e99700,0 6px 10px #d985003d; transform:translate(-50%,-50%); }.checkpoint.current svg { position:absolute; z-index:2; width:21px; height:21px; left:41px; top:26px; transform:none; }
+.grade-map { margin-top:54px; }.checkpoint.current { width:103px; height:82px; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; color:#fff; transform:none !important; }.checkpoint.current::before { content:""; position:absolute; inset:0; background-image:var(--junior-checkpoint); background-repeat:no-repeat; background-size:227px 130px; background-position:-62px -24px; }.checkpoint.current::after { content:""; position:absolute; left:50%; top:43.9%; width:45px; height:45px; border:1px solid #ffc640; border-radius:50%; background:linear-gradient(180deg,#ffbd28,#ffad0b 72%,#fba000); box-shadow:inset 0 2px 2px #ffefb7a6,0 3px #e99700,0 6px 10px #d985003d; transform:translate(-50%,-50%); }.checkpoint.current svg { position:absolute; z-index:2; width:21px; height:21px; left:41px; top:26px; transform:none; }
 .grade-one { left:254px !important; top:24px !important; }.checkpoint.passed { left:554px !important; top:82px !important; }.checkpoint.current { left:733px !important; top:162px !important; }.grade-two { left:813px !important; top:84px !important; }.grade-five { left:353px !important; top:328px !important; }.checkpoint.locked { left:653px !important; top:406px !important; }
 
 /* Floating Math Fishing game button: ocean palette, 3D depth, and a calm swim loop. */
@@ -565,35 +565,66 @@ button { font: inherit; cursor: pointer; border: 0; }
   top: 0;
   left: 0;
   margin: 0;
+  opacity: 0;
   overflow: visible;
   transform-origin: 50% 50%;
   transition: opacity 180ms ease-out;
 }
 .mf-fish--interactive { cursor: pointer; }
-.mf-fish--interactive:active { filter: drop-shadow(0 5px 5px rgba(0,67,90,.22)) brightness(1.08); }
+.mf-fish:disabled { cursor: default; }
+.mf-fish--interactive:not(:disabled):hover { filter: drop-shadow(0 10px 9px rgba(0,67,90,.24)) brightness(1.07); }
+.mf-fish--interactive:not(:disabled):active { filter: drop-shadow(0 5px 5px rgba(0,67,90,.22)) brightness(1.12); }
 .mf-fish--gold { filter: drop-shadow(0 0 10px rgba(255,204,65,.42)) drop-shadow(0 9px 8px rgba(0,67,90,.18)); }
 .mf-fish--gold .mf-fish-shine { animation: gold-fish-glow 1.7s ease-in-out infinite; }
 .aquarium-fish-body { transform-box: fill-box; transform-origin: center; }
 .aquarium-tail-base { transform-box: fill-box; transform-origin: 100% 50%; }
 .aquarium-tail-tip { transform-box: fill-box; transform-origin: 100% 50%; }
 .aquarium-fish-fin { transform-box: fill-box; transform-origin: 25% 25%; }
+/* The fish's number is painted straight onto its body — no circle, badge, pill
+   or container of any kind. Its colour comes from the variant so it always
+   contrasts with that body, and it carries nothing but a hairline shadow, which
+   is what keeps it reading as the fish's own marking rather than a UI chip
+   floating above one. The simulation keeps it upright as the fish turns. */
 .mf-fish-label {
   position: absolute;
-  top: -17px;
-  left: 94px;
+  left: var(--fish-number-x, 57%);
+  top: var(--fish-number-y, 50%);
   display: block;
   width: max-content;
-  padding: 5px 8px;
+  color: var(--fish-number, #23405e);
+  /* Sized from the sprite, so the number scales with the fish on small screens
+     instead of drifting out of proportion or becoming unreadable. */
+  font-size: calc(var(--fish-size, 120px) * 0.17);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -.03em;
+  white-space: nowrap;
+  text-shadow: 0 calc(var(--fish-size, 120px) * 0.012) 0 var(--fish-number-shadow, rgba(255,255,255,.5));
+  transform-origin: center;
+  pointer-events: none;
+}
+/* The bonus fish carry a reward caption rather than a number; that one is a
+   label, so it keeps a plate to sit on. */
+.mf-fish-badge {
+  position: absolute;
+  left: 50%;
+  top: 8%;
+  display: block;
+  width: max-content;
+  padding: 5px 9px;
   border-radius: 999px;
+  background: rgba(22,53,67,.74);
   color: #fff;
-  background: rgba(22,53,67,.68);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
   line-height: 1;
   white-space: nowrap;
-  transform-origin: left center;
+  transform: translate(-50%, -50%);
   pointer-events: none;
 }
+.aquarium-fish-eye { transform-box: fill-box; transform-origin: 50% 50%; }
+.aquarium-eye-pupil { transform-box: fill-box; transform-origin: 50% 50%; }
+.aquarium-fish-sparks { animation: gold-fish-glow 1.9s ease-in-out infinite; }
 .mf-correct-toast { overflow: visible; }
 .mf-toast-sparkles {
   position: absolute;
