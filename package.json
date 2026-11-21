@@ -7,18 +7,18 @@
     "dev": "vite",
     "build": "vite build",
     "build:single": "node scripts/build-single.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "export:lms": "node scripts/export-lms.mjs",
+    "check:lms": "node scripts/check-lms.mjs",
+    "preview:lms": "node scripts/serve-lms-preview.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
     "framer-motion": "latest",
-    "lottie-react": "latest",
     "lucide-react": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "vite": "latest",
-    "tailwindcss": "latest",
-    "@tailwindcss/vite": "latest"
+    "vite": "latest"
   },
   "devDependencies": {}
 }

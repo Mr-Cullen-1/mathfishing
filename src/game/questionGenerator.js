@@ -37,8 +37,8 @@ const compareNumbers = (difficulty, random, min = 0, max = 10) => {
   const lower = randomInt(min, Math.max(min, max - 2), random);
   const higher = randomInt(lower + 1, max, random);
   return difficulty === "hard"
-    ? { text: `Какое число на ${higher - lower} больше ${lower}?`, answer: higher, signature: `more-by:${lower}:${higher}` }
-    : { text: `Какое число больше: ${lower} или ${higher}?`, answer: higher, signature: `compare:${lower}:${higher}` };
+    ? { text: `${higher - lower} ga ${lower} dan katta son qaysi?`, answer: higher, signature: `more-by:${lower}:${higher}` }
+    : { text: `Qaysi son katta: ${lower} yoki ${higher}?`, answer: higher, signature: `compare:${lower}:${higher}` };
 };
 
 const crossingTen = (difficulty, random) => {

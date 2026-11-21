@@ -8,34 +8,17 @@ import { SOUNDS } from "./soundBank";
  * here ever throws: a browser without Web Audio, or one that refuses to start a
  * context, simply plays a silent game.
  */
-const MUTE_KEY = "mathfishing:muted";
-
+// The mute setting lives in memory only. The game runs inside a sandboxed LMS
+// iframe where storage is unavailable, so nothing here touches localStorage.
 let context = null;
 let master = null;
 let noise = null;
-let muted = readMuted();
-
-function readMuted() {
-  try {
-    return window.localStorage.getItem(MUTE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function rememberMuted(value) {
-  try {
-    window.localStorage.setItem(MUTE_KEY, value ? "1" : "0");
-  } catch {
-    /* private browsing; the setting simply does not survive a reload */
-  }
-}
+let muted = false;
 
 export const isMuted = () => muted;
 
 export function setMuted(value) {
   muted = value;
-  rememberMuted(value);
   if (master && context) {
     master.gain.cancelScheduledValues(context.currentTime);
     master.gain.setTargetAtTime(value ? 0 : 1, context.currentTime, 0.02);
@@ -62,6 +45,19 @@ export function unlockAudio() {
   } catch {
     context = null;
     return null;
+  }
+}
+
+/** Close the audio context when the game unmounts, so a remount starts clean. */
+export function disposeAudio() {
+  const closing = context;
+  context = null;
+  master = null;
+  noise = null;
+  try {
+    closing?.close();
+  } catch {
+    /* already closed */
   }
 }
 

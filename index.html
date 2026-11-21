@@ -1,17 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="uz" style="height:100%">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#ff5a1f" />
-    <link rel="stylesheet" href="/junior/index.BGPwhySb.css" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet" />
-    <title>Math Fishing — Junior IT Academy</title>
+    <title>Math Fishing — GameLab</title>
   </head>
-  <body>
-    <div id="root"></div>
+  <!-- Inline styles on purpose: Vite sends <style> blocks through the CSS pipeline,
+       which would scope html/body rules to the game's root. -->
+  <body style="margin:0;height:100%">
+    <div id="root" style="height:100%"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
