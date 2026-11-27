@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, ChevronLeft, ChevronRight, Clock3, Flame, Play, Star, Volume2, VolumeX, X } from "lucide-react";
-import robotUrl from "./assets/robot.png";
+import mascotUrl from "./assets/mascot-boat.png";
+import { Scenery, Sign, Sparks } from "./IntroScenery";
 import { FishArtwork } from "./fish/FishArtwork";
 import { fishShape, FISH_VIEWBOX } from "./fish/fishShapes";
 import { fishVariant } from "./fish/fishVariants";
@@ -40,8 +41,8 @@ const item = {
 /* Little building blocks                                              */
 /* ------------------------------------------------------------------ */
 
-/** Water, light and sand behind every stage; pure decoration. */
-function Ambient() {
+/** Light and bubbles rising through the panel's water; pure decoration. */
+export function Ambient() {
   return (
     <div className="mf-ambient" aria-hidden="true">
       <span className="mf-ambient-ray ray-a" />
@@ -59,31 +60,60 @@ function Ambient() {
           }}
         />
       ))}
-      <span className="mf-ambient-sand" />
     </div>
   );
 }
 
-/** A stage: ambient water plus content that pops in one piece after another. */
+/** A stage: content that pops in one piece after another. */
 function Stage({ children }) {
   const reduceMotion = useReducedMotion();
   return (
-    <>
-      <Ambient />
+    <motion.div
+      className="mf-stage-grid"
+      variants={container}
+      initial={reduceMotion ? false : "hidden"}
+      animate="show"
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** The robot in its boat. It stays put while the steps change around it. */
+function Mascot() {
+  const reduceMotion = useReducedMotion();
+  return (
+    <div className="mf-intro-hero" aria-hidden="true">
       <motion.div
-        className="mf-stage-grid"
-        variants={container}
-        initial={reduceMotion ? false : "hidden"}
-        animate="show"
+        className="mf-hero-mascot"
+        animate={reduceMotion ? undefined : { y: [0, -9, 0], rotate: [0, -1.6, 0] }}
+        transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
       >
-        {children}
+        <img src={mascotUrl} alt="" draggable="false" />
+        <Sparks className="s-hero" />
       </motion.div>
-    </>
+    </div>
+  );
+}
+
+/** A white glove tapping: "press this one". */
+function HandCursor() {
+  return (
+    <svg className="mf-demo-hand" viewBox="0 0 40 48" aria-hidden="true">
+      <path
+        d="M14 4 C14 1.4 18.4 1.4 18.4 4 V19 C19.4 17.2 24 17.4 24.2 20.4 C26 18.8 30.6 19.6 30.8 22.8 C33 21.8 37 24 36.2 28 V33 C36.2 40.6 31 45.6 24 45.6 H19.6 C14.6 45.6 11.6 42.6 8.6 37.6 L3.6 29.6 C2.4 26.8 6.4 25.4 8.6 27.6 L14 33 Z"
+        fill="#fff"
+        stroke="#1d3f8f"
+        strokeWidth="2.6"
+        strokeLinejoin="round"
+      />
+      <path d="M24.2 21 V30 M30.8 23.4 V30" fill="none" stroke="#1d3f8f" strokeWidth="2" strokeLinecap="round" opacity=".45" />
+    </svg>
   );
 }
 
 /** A fish with its number painted on the body — the same look as in the game. */
-function DemoFish({ value, variant = "blue", id, onClick, status, highlight = false, label }) {
+function DemoFish({ value, variant = "blue", id, onClick, status, highlight = false, hint = false, label }) {
   const reduceMotion = useReducedMotion();
   const colors = fishVariant(variant);
   const [ax, ay] = fishShape("classic").numberAnchor;
@@ -113,6 +143,7 @@ function DemoFish({ value, variant = "blue", id, onClick, status, highlight = fa
         />
       )}
       <FishArtwork variant={variant} shape="classic" idPrefix={id} />
+      {hint && <HandCursor />}
       {value != null && (
         <span
           className="mf-demo-fish-num"
@@ -137,14 +168,13 @@ function DemoFish({ value, variant = "blue", id, onClick, status, highlight = fa
 function StageRead({ t }) {
   return (
     <Stage>
-      <motion.div variants={item} className="mf-demo-question">
-        <span>{t.questionLabel}</span>
-        <strong>4 + ? = 8</strong>
-      </motion.div>
-      <motion.div variants={item} className="mf-demo-school">
-        <DemoFish value={6} variant="blue" id="i1a" />
-        <DemoFish value={4} variant="orange" id="i1b" highlight />
-        <DemoFish value={9} variant="purple" id="i1c" />
+      <motion.div variants={item} className="mf-demo-question-wrap">
+        <div className="mf-demo-question">
+          <span>{t.questionLabel}</span>
+          <strong>4 + ? = 8</strong>
+        </div>
+        <Sparks className="s-card-tr" />
+        <Sparks className="s-card-bl" />
       </motion.div>
       <motion.p variants={item} className="mf-demo-caption is-info">{t.s1.caption}</motion.p>
     </Stage>
@@ -176,6 +206,8 @@ function StagePractice({ t }) {
           <DemoFish
             key={entry.value}
             {...entry}
+            highlight={picked == null && entry.value === 5}
+            hint={picked == null && entry.value === 5}
             id={`i2-${entry.value}`}
             label={t.fishAria.replace("{n}", entry.value)}
             onClick={() => choose(entry.value)}
@@ -200,12 +232,12 @@ function StageOutcome({ t }) {
   const good = outcome === "good";
   return (
     <Stage>
-      <motion.div variants={item} className="mf-demo-toggle" role="group" aria-label={t.s3.choose}>
+      <motion.div variants={item} className="mf-pick" role="group" aria-label={t.s3.choose}>
         {["good", "bad"].map((key) => (
           <button
             key={key}
             type="button"
-            className={key}
+            className={`mf-pick-btn ${key}`}
             aria-pressed={outcome === key}
             onClick={() => {
               unlockAudio();
@@ -213,7 +245,7 @@ function StageOutcome({ t }) {
               play(key === "good" ? "combo" : "wrong");
             }}
           >
-            {key === "good" ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}
+            {key === "good" ? <Check size={26} strokeWidth={4} aria-hidden="true" /> : <X size={26} strokeWidth={4} aria-hidden="true" />}
             {t.s3[key]}
           </button>
         ))}
@@ -229,24 +261,17 @@ function StageOutcome({ t }) {
             transition={{ duration: 0.2 }}
             role="status"
           >
-            <motion.img
-              className="mf-demo-robot"
-              src={robotUrl}
-              alt=""
-              animate={good ? { y: [0, -6, 0], rotate: [0, -3, 0] } : { x: [0, -5, 5, -3, 0] }}
-              transition={good ? { duration: 1.6, repeat: Infinity, ease: "easeInOut" } : { duration: 0.4 }}
-            />
             <div className="mf-demo-chips">
               <span className={`mf-chip ${good ? "ok" : "muted"}`}>
-                <Star size={18} fill="currentColor" aria-hidden="true" />
+                <Star size={20} fill="currentColor" className="i-star" aria-hidden="true" />
                 {good ? t.s3.goodScore : t.s3.badScore}
               </span>
               <span className={`mf-chip ${good ? "ok" : "bad"}`}>
-                <Clock3 size={18} aria-hidden="true" />
+                <Clock3 size={20} aria-hidden="true" />
                 {good ? t.s3.goodTime : t.s3.badTime}
               </span>
-              <span className={`mf-chip ${good ? "ok" : "bad"}`}>
-                <Flame size={18} fill="currentColor" aria-hidden="true" />
+              <span className={`mf-chip ${good ? "streak" : "bad"}`}>
+                <Flame size={20} fill="currentColor" className="i-flame" aria-hidden="true" />
                 {good ? t.s3.goodStreak : t.s3.badStreak}
               </span>
             </div>
@@ -277,8 +302,8 @@ function StageBonus({ t }) {
           ["5", "+3"],
           ["10", "+5"],
         ].map(([count, bonus], index) => (
-          <li className="mf-rung" key={count}>
-            <Flame size={18 + index * 5} fill="currentColor" aria-hidden="true" />
+          <li className="mf-chip streak mf-rung" key={count}>
+            <Flame size={16 + index * 3} fill="currentColor" className="i-flame" aria-hidden="true" />
             <b>{count} {t.s4.inRow}</b>
             <span>{bonus} {t.ballUnit}</span>
           </li>
@@ -287,12 +312,12 @@ function StageBonus({ t }) {
       <motion.div variants={item} className="mf-bonus-row">
         <div className="mf-bonus">
           <DemoFish variant="coin" id="i4-coin" onClick={() => tap("coin", t.s4.coinPop)} label={t.s4.coin} />
-          <b>{t.s4.coin}</b>
+          <b className="mf-bonus-tag coin">{t.s4.coin}</b>
           <span>{t.s4.coinRule}</span>
         </div>
         <div className="mf-bonus">
           <DemoFish variant="gold" id="i4-gold" onClick={() => tap("gold", t.s4.goldPop)} label={t.s4.gold} />
-          <b>{t.s4.gold}</b>
+          <b className="mf-bonus-tag gold">{t.s4.gold}</b>
           <span>{t.s4.goldRule}</span>
         </div>
       </motion.div>
@@ -369,96 +394,116 @@ export function Instruction({ onStart, onExit, copy }) {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: "spring", stiffness: 190, damping: 24 }}
       >
-        <header className="mf-intro-head">
-          {onExit && (
-            <button type="button" className="mf-exit mf-exit--icon" onClick={onExit} aria-label={copy.exit}>
-              <X size={20} aria-hidden="true" />
-            </button>
-          )}
-          <div
-            className="mf-intro-segs"
-            role="progressbar"
-            aria-label={stepLabel(step + 1)}
-            aria-valuemin={1}
-            aria-valuemax={STEPS.length}
-            aria-valuenow={step + 1}
-          >
-            {STEPS.map((id, index) => (
-              <span key={id} className={`mf-intro-seg ${index < step ? "is-done" : ""} ${index === step ? "is-current" : ""}`}>
-                <i />
-              </span>
-            ))}
+        <Sign />
+
+        <div className="mf-intro-panel">
+          <div className="mf-panel-bg" aria-hidden="true">
+            <Ambient />
+            <Scenery />
           </div>
-          <button
-            type="button"
-            className="mf-intro-sound"
-            onClick={toggleMuted}
-            aria-pressed={muted}
-            aria-label={muted ? copy.game.soundOn : copy.game.soundOff}
-          >
-            {muted ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}
-          </button>
-        </header>
 
-        <AnimatePresence mode="wait" initial={false} custom={slide}>
-          <motion.div
-            key={key}
-            className="mf-intro-body"
-            initial={{ opacity: 0, x: slide }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -slide }}
-            transition={{ duration: reduceMotion ? 0 : 0.22, ease: "easeOut" }}
-          >
-            <div className="mf-intro-stage">{stage}</div>
-            <div className="mf-intro-copy">
-              <p className="mf-intro-kicker">{stepLabel(step + 1)}</p>
-              <h1 id="mf-intro-title">{info.title}</h1>
-              <p>{info.text}</p>
-            </div>
-          </motion.div>
-        </AnimatePresence>
-
-        <footer className="mf-intro-foot">
-          {step > 0 ? (
-            <button type="button" className="secondary-button" onClick={() => go(step - 1)}>
-              <ChevronLeft size={18} aria-hidden="true" /> {t.back}
+          <header className="mf-intro-head">
+            <button
+              type="button"
+              className="mf-round-btn is-start"
+              onClick={toggleMuted}
+              aria-pressed={muted}
+              aria-label={muted ? copy.game.soundOn : copy.game.soundOff}
+            >
+              {muted ? <VolumeX size={22} aria-hidden="true" /> : <Volume2 size={22} aria-hidden="true" />}
             </button>
-          ) : (
-            <button type="button" className="mf-intro-skip" onClick={() => go(LAST)}>{t.skip}</button>
-          )}
-          {isLast ? (
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.025, y: -2 }}
-              whileTap={{ scale: 0.97, y: 3 }}
-              animate={reduceMotion ? undefined : { scale: [1, 1.03, 1] }}
-              transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-              className="primary-button"
-              onClick={onStart}
-              autoFocus
+            <div
+              className="mf-steps"
+              role="progressbar"
+              aria-label={stepLabel(step + 1)}
+              aria-valuemin={1}
+              aria-valuemax={STEPS.length}
+              aria-valuenow={step + 1}
             >
-              {t.start} <Play size={18} fill="currentColor" aria-hidden="true" />
-            </motion.button>
-          ) : (
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.025, y: -2 }}
-              whileTap={{ scale: 0.97, y: 3 }}
-              className="primary-button"
-              onClick={() => go(step + 1)}
-            >
-              {t.next}
-              <motion.span
-                className="mf-nudge"
-                aria-hidden="true"
-                animate={reduceMotion ? undefined : { x: [0, 5, 0] }}
-                transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
+              {STEPS.map((id, index) => {
+                const state = index < step ? "is-done" : index === step ? "is-current" : "is-todo";
+                return (
+                  <React.Fragment key={id}>
+                    <span className={`mf-step ${state}`}>
+                      {index < step ? <Check size={20} strokeWidth={4} aria-hidden="true" /> : index + 1}
+                    </span>
+                    {index < LAST && <i className={`mf-step-line ${index < step ? "is-done" : ""}`} />}
+                  </React.Fragment>
+                );
+              })}
+            </div>
+            {onExit && (
+              <button type="button" className="mf-round-btn is-end mf-exit--icon" onClick={onExit} aria-label={copy.exit}>
+                <X size={24} strokeWidth={3.4} aria-hidden="true" />
+              </button>
+            )}
+          </header>
+
+          <div className="mf-intro-body">
+            <Mascot />
+            <AnimatePresence mode="wait" initial={false} custom={slide}>
+              <motion.div
+                key={key}
+                className="mf-intro-main"
+                initial={{ opacity: 0, x: slide }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -slide }}
+                transition={{ duration: reduceMotion ? 0 : 0.22, ease: "easeOut" }}
               >
-                <ChevronRight size={20} />
-              </motion.span>
-            </motion.button>
-          )}
-        </footer>
+                <h1 className="mf-intro-title" id="mf-intro-title">{info.title}</h1>
+                <p className="mf-intro-text">{info.text}</p>
+                <div className="mf-intro-stage">{stage}</div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          <footer className="mf-intro-foot">
+            <div className="mf-foot-side">
+              {step > 0 ? (
+                <button type="button" className="mf-btn mf-btn--ghost" onClick={() => go(step - 1)}>
+                  <ChevronLeft size={20} strokeWidth={3} aria-hidden="true" /> {t.back}
+                </button>
+              ) : (
+                <button type="button" className="mf-btn mf-btn--ghost" onClick={() => go(LAST)}>{t.skip}</button>
+              )}
+            </div>
+            <span className="mf-foot-step" aria-hidden="true">{stepLabel(step + 1)}</span>
+            <div className="mf-foot-side is-end">
+              {isLast ? (
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.025, y: -2 }}
+                  whileTap={{ scale: 0.97, y: 3 }}
+                  animate={reduceMotion ? undefined : { scale: [1, 1.03, 1] }}
+                  transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+                  className="mf-btn mf-btn--gold"
+                  onClick={onStart}
+                  autoFocus
+                >
+                  <Play size={18} fill="currentColor" aria-hidden="true" /> {t.start}
+                </motion.button>
+              ) : (
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.025, y: -2 }}
+                  whileTap={{ scale: 0.97, y: 3 }}
+                  className="mf-btn mf-btn--gold"
+                  onClick={() => go(step + 1)}
+                >
+                  {t.next}
+                  <motion.span
+                    className="mf-nudge"
+                    aria-hidden="true"
+                    animate={reduceMotion ? undefined : { x: [0, 5, 0] }}
+                    transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
+                  >
+                    <ChevronRight size={22} strokeWidth={3} />
+                  </motion.span>
+                </motion.button>
+              )}
+            </div>
+          </footer>
+        </div>
       </motion.section>
     </main>
   );

@@ -6,7 +6,7 @@ const TAU = Math.PI * 2;
 /** Where the surface sits inside the tank. Sky above it, water below. */
 export const WATER_LINE_RATIO = 0.31;
 /** How much of the tank the sea floor occupies at the bottom. */
-export const SEABED_RATIO = 0.15;
+export const SEABED_RATIO = 0.19;
 /**
  * How far below the surface the fish keep. Generous on purpose: the school sits
  * clear of the waterline and the boat instead of crowding them.
@@ -516,7 +516,7 @@ export class AquariumSimulation {
     fish.element.style.transform =
       `translate3d(${fish.x - this.spriteWidth / 2}px, ${fish.y - this.spriteHeight / 2}px, 0)` +
       ` rotate(${angle}rad) scale(${fish.scale}) scaleY(${flip})`;
-    fish.element.style.opacity = hidden ? "0" : `${fish.depth < 0.88 ? 0.72 : 1}`;
+    fish.element.style.opacity = hidden ? "0" : `${fish.depth < 0.88 ? 0.9 : 1}`;
     fish.element.style.pointerEvents = hidden ? "none" : "auto";
     if (!fish.parts) return;
     if (fish.parts.body) fish.parts.body.style.transform = `translateY(${bodyWave}px)`;

@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Check, Clock3, Fish, Flame, RotateCcw, Sparkles, Star, Volume2, VolumeX, X } from "lucide-react";
+import { Check, Fish, Flame, RotateCcw, Sparkles, Star, Volume2, VolumeX, X } from "lucide-react";
 import styles from "./mathfishing.css?inline";
-import robotUrl from "./assets/robot.png";
-import { Instruction } from "./Intro.jsx";
+import mascotUrl from "./assets/mascot-boat.png";
+import { Ambient, Instruction } from "./Intro.jsx";
+import { Chest, Hourglass, Island, Scenery, Sign, Sparks, Trophy, WaveSurface } from "./IntroScenery";
 import { AquariumSimulation, SEABED_RATIO, WATER_LINE_RATIO } from "./aquariumSimulation";
 import { FishArtwork } from "./fish/FishArtwork";
 import { FishSprite } from "./fish/FishSprite";
@@ -119,11 +120,11 @@ const DEFAULT_COPY = {
     caughtFishBasket: "Robotning tutilgan baliqlar savati",
     soundOff: "Ovozni o‘chirish",
     soundOn: "Ovozni yoqish",
-    timeLeft: "QOLGAN VAQT",
-    caughtTitle: "TUTILGAN BALIQLAR",
+    timeLeft: "Qolgan vaqt",
+    caughtTitle: "Tutilgan baliqlar",
   },
   results: {
-    complete: "SESSIYA YAKUNLANDI",
+    complete: "Sessiya yakunlandi",
     legendary: "Afsonaviy!",
     fantastic: "Ajoyib!",
     nice: "Yaxshi ov!",
@@ -193,31 +194,10 @@ function ExitButton({ onClick, label, iconOnly = false }) {
   );
 }
 
-/** A gold star that spins and breathes behind the trophy. */
-function CelebrationStar({ reduceMotion }) {
-  return (
-    <motion.svg
-      className="lottie"
-      viewBox="-60 -60 120 120"
-      aria-hidden="true"
-      animate={reduceMotion ? undefined : { rotate: [0, 180], scale: [0.1, 1.15, 0.1] }}
-      transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut", times: [0, 0.3, 1] }}
-    >
-      <path
-        d="M0 -56 L12.4 -17.2 L53.3 -17.3 L20.1 6.6 L32.9 45.3 L0 21.5 L-32.9 45.3 L-20.1 6.6 L-53.3 -17.3 L-12.4 -17.2 Z"
-        fill="#ffc44d"
-        stroke="#ffc44d"
-        strokeWidth="6"
-        strokeLinejoin="round"
-      />
-    </motion.svg>
-  );
-}
-
 // Where the camera sits at each count. The scene is 260vh tall with the water
 // starting at 95vh, so the dive carries the player from open sky, through the
 // surface, down to the weeds — one plunge per tick.
-const DIVE_STOPS = [-10, -52, -100, -160];
+const DIVE_STOPS = [-4, -52, -100, -160];
 
 const DIVE_RAYS = [
   { x: 10, w: 150, angle: -7, delay: 0 },
@@ -277,6 +257,9 @@ function Countdown({ done, copy, exitLabel, onExit, chips = [] }) {
           <span className="mf-dive-sun" />
           <span className="mf-dive-cloud one" />
           <span className="mf-dive-cloud two" />
+          <span className="mf-dive-cloud three" />
+          <div className="mf-dive-isle left"><Island id="mf-dive-isl-l" /></div>
+          <div className="mf-dive-isle right"><Island id="mf-dive-isl-r" small flip /></div>
         </div>
 
         <div className="mf-dive-water">
@@ -324,9 +307,13 @@ function Countdown({ done, copy, exitLabel, onExit, chips = [] }) {
           <SeaFloor />
         </div>
 
-        <div className="mf-dive-surface" />
+        <div className="mf-dive-boat">
+          <img src={mascotUrl} alt="" draggable="false" />
+        </div>
+        <WaveSurface className="mf-dive-wave" />
       </motion.div>
 
+      <Sign />
       {onExit && <ExitButton onClick={onExit} label={exitLabel} />}
 
       <div className="mf-dive-hud">
@@ -399,42 +386,43 @@ const SEAWEED = [
   { x: 89.6, h: 244, tone: "kelp", sway: 8.2, delay: 1 },
 ];
 
-// Muted on purpose: the weeds are a backdrop, so they must never compete with
-// the numbers the player has to read.
+// Bright and saturated like the rest of the scene, but still a backdrop: the
+// fish swim in front of it (and above the sand), so a number is never lost.
 const WEED_TONES = {
-  kelp: { light: "#2d8a72", dark: "#0d5048" },
-  moss: { light: "#3b9c7d", dark: "#125e52" },
-  algae: { light: "#8a5a4d", dark: "#502e32" },
+  kelp: { light: "#43c96d", dark: "#10784a" },
+  moss: { light: "#2fbf9f", dark: "#0e706c" },
+  algae: { light: "#52bde0", dark: "#13699c" },
 };
 
 const STONES = [
-  { x: 14, w: 86, tint: 0 },
-  { x: 33, w: 50, tint: 1 },
-  { x: 55, w: 68, tint: 1 },
-  { x: 77, w: 44, tint: 0 },
+  { x: 13, w: 128, tint: 0 },
+  { x: 31, w: 74, tint: 1 },
+  { x: 54, w: 104, tint: 1 },
+  { x: 76, w: 70, tint: 0 },
 ];
 
-// Small warm finds scattered on the sand. They are the only warm colour down
-// there, which is what makes the floor worth a second look — and they are kept
-// small so they read as detail rather than as things the player could click.
+// Warm finds on the sand: they are the only warm colour down there, which is
+// what makes the floor worth a look. They sit on the sand, below the fish.
 const DECOR_TONES = {
   coral: { fill: "#ff8a5c", line: "#c14f30" },
   pink: { fill: "#ff92b8", line: "#c8527c" },
   cream: { fill: "#ffe7d5", line: "#c2926f" },
   rose: { fill: "#ffc2cf", line: "#c27186" },
+  yellow: { fill: "#ffd34d", line: "#d98a00" },
+  red: { fill: "#ff7e6e", line: "#c93f31" },
 };
 
 // Spread along the floor and kept clear of the stones.
 const SEA_DECOR = [
-  { kind: "shell", x: 6, size: 16, bottom: 42, tilt: -7, tone: "rose" },
-  { kind: "star", x: 19, size: 21, bottom: 36, tilt: 17, tone: "pink" },
-  { kind: "star", x: 29, size: 24, bottom: 40, tilt: -14, tone: "coral" },
-  { kind: "shell", x: 41, size: 17, bottom: 34, tilt: 9, tone: "cream" },
-  { kind: "star", x: 51, size: 19, bottom: 46, tilt: 22, tone: "pink" },
-  { kind: "shell", x: 62, size: 14, bottom: 36, tilt: -12, tone: "cream" },
-  { kind: "shell", x: 72, size: 19, bottom: 43, tilt: 16, tone: "rose" },
-  { kind: "star", x: 85, size: 22, bottom: 38, tilt: -8, tone: "coral" },
-  { kind: "shell", x: 94, size: 15, bottom: 45, tilt: 5, tone: "cream" },
+  { kind: "tube", x: 3, size: 86, bottom: 34, tilt: 0 },
+  { kind: "star", x: 22, size: 42, bottom: 20, tilt: 14, tone: "yellow" },
+  { kind: "shell", x: 27, size: 22, bottom: 15, tilt: -8, tone: "cream" },
+  { kind: "branch", x: 40, size: 92, bottom: 34, tilt: 0 },
+  { kind: "shell", x: 49, size: 26, bottom: 20, tilt: 6, tone: "rose" },
+  { kind: "star", x: 62, size: 34, bottom: 30, tilt: -10, tone: "pink" },
+  { kind: "tube", x: 69, size: 80, bottom: 34, tilt: 0 },
+  { kind: "shell", x: 82, size: 30, bottom: 22, tilt: 12, tone: "cream" },
+  { kind: "star", x: 91, size: 44, bottom: 18, tilt: -12, tone: "red" },
 ];
 
 /** A chunky five-pointer: the thick matching stroke is what rounds its arms. */
@@ -471,6 +459,43 @@ function Shell({ tone }) {
         strokeOpacity=".5"
         strokeLinecap="round"
       />
+    </svg>
+  );
+}
+
+/** Purple tube coral: a clump of open-mouthed pipes. */
+function TubeCoral() {
+  const tube = (x, top, w) => (
+    <g key={x}>
+      <path d={`M${x} 80 V${top + 8} C${x} ${top - 4} ${x + w} ${top - 4} ${x + w} ${top + 8} V80 Z`} fill="#a65cf0" />
+      <path d={`M${x + 3} 80 V${top + 10} C${x + 3} ${top + 4} ${x + 7} ${top + 4} ${x + 7} ${top + 10} V80 Z`} fill="#c996ff" opacity=".55" />
+      <ellipse cx={x + w / 2} cy={top + 5} rx={w / 2 - 1} ry="4.4" fill="#5e2da8" />
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 70 80" aria-hidden="true">
+      {tube(4, 36, 20)}
+      {tube(24, 14, 22)}
+      {tube(46, 30, 20)}
+    </svg>
+  );
+}
+
+/** Orange branching coral. */
+function BranchCoral() {
+  return (
+    <svg viewBox="0 0 70 80" aria-hidden="true">
+      <g fill="none" stroke="#ff9a3c" strokeWidth="8" strokeLinecap="round">
+        <path d="M35 80 C35 62 35 52 35 36" />
+        <path d="M35 58 C28 50 20 46 14 34" />
+        <path d="M35 52 C44 44 52 40 58 26" />
+        <path d="M35 36 C33 26 28 18 30 8" />
+        <path d="M14 34 C12 28 12 24 12 18" />
+        <path d="M58 26 C60 22 62 18 62 12" />
+      </g>
+      <g fill="none" stroke="#ffc27a" strokeWidth="3" strokeLinecap="round" opacity=".7">
+        <path d="M33 78 C33 62 33 52 33 38" />
+      </g>
     </svg>
   );
 }
@@ -512,7 +537,7 @@ function SeaFloor() {
             className="mf-weed"
             style={{
               left: `${weed.x}%`,
-              "--weed-height": `${weed.h}%`,
+              "--weed-height": `${Math.round(weed.h * 0.62)}%`,
               "--weed-sway": `${weed.sway}s`,
               "--weed-delay": `${weed.delay}s`,
             }}
@@ -527,8 +552,8 @@ function SeaFloor() {
           <svg viewBox="0 0 80 46" aria-hidden="true">
             <defs>
               <linearGradient id={`stone-${index}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor={stone.tint ? "#9db0ac" : "#87a0a2"} />
-                <stop offset="1" stopColor={stone.tint ? "#4e6a6d" : "#3f5a61"} />
+                <stop offset="0" stopColor={stone.tint ? "#9d84ee" : "#8fa0f2"} />
+                <stop offset="1" stopColor={stone.tint ? "#5238a8" : "#4a58b8"} />
               </linearGradient>
             </defs>
             <path
@@ -537,7 +562,7 @@ function SeaFloor() {
                 : "M5 46 C2 30 14 12 34 10 C58 8 74 24 76 46 Z"}
               fill={`url(#stone-${index})`}
             />
-            <path d="M16 24 C22 15 30 11 39 11 C33 16 26 21 21 29 Z" fill="rgba(255,255,255,.3)" />
+            <path d="M16 24 C22 15 30 11 39 11 C33 16 26 21 21 29 Z" fill="rgba(255,255,255,.34)" />
           </svg>
         </span>
       ))}
@@ -546,14 +571,14 @@ function SeaFloor() {
         <svg viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="mf-sand-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#a89a72" />
-              <stop offset=".4" stopColor="#7a7659" />
-              <stop offset="1" stopColor="#425553" />
+              <stop offset="0" stopColor="#f6e5b4" />
+              <stop offset=".45" stopColor="#e8cc90" />
+              <stop offset="1" stopColor="#c9a762" />
             </linearGradient>
             <pattern id="mf-sand-grain" width="19" height="19" patternUnits="userSpaceOnUse">
-              <circle cx="4" cy="5" r="1.6" fill="rgba(255,255,255,.26)" />
-              <circle cx="13" cy="13" r="1.3" fill="rgba(38,58,52,.2)" />
-              <circle cx="15" cy="3" r="1" fill="rgba(255,255,255,.16)" />
+              <circle cx="4" cy="5" r="1.6" fill="rgba(255,255,255,.34)" />
+              <circle cx="13" cy="13" r="1.3" fill="rgba(150,112,48,.18)" />
+              <circle cx="15" cy="3" r="1" fill="rgba(255,255,255,.22)" />
             </pattern>
           </defs>
           <path
@@ -567,7 +592,7 @@ function SeaFloor() {
           <path
             d="M0 84 C110 48 230 100 350 74 C470 48 590 96 710 70 C830 44 950 92 1070 66 C1130 53 1170 60 1200 56"
             fill="none"
-            stroke="rgba(226,232,196,.42)"
+            stroke="rgba(255,251,226,.8)"
             strokeWidth="4"
           />
         </svg>
@@ -576,10 +601,13 @@ function SeaFloor() {
       {SEA_DECOR.map((item) => (
         <span
           key={`${item.kind}-${item.x}`}
-          className="mf-decor"
+          className={`mf-decor is-${item.kind}`}
           style={{ left: `${item.x}%`, bottom: `${item.bottom}%`, width: item.size, transform: `rotate(${item.tilt}deg)` }}
         >
-          {item.kind === "star" ? <Starfish tone={item.tone} /> : <Shell tone={item.tone} />}
+          {item.kind === "star" ? <Starfish tone={item.tone} />
+            : item.kind === "shell" ? <Shell tone={item.tone} />
+            : item.kind === "tube" ? <TubeCoral />
+            : <BranchCoral />}
         </span>
       ))}
 
@@ -751,13 +779,15 @@ function Aquarium({
   );
 }
 
-const BOAT_WIDTH = 157;
-const BOAT_HEIGHT = 87;
-const ROD_TIP_X = 123;
-const ROD_TIP_Y = 3;
+// The boat is the mascot artwork (560 x 512) drawn at 150 px wide; the rod is drawn
+// behind it, held in the raised hand, and its tip is where the line starts.
+const BOAT_WIDTH = 150;
+const BOAT_HEIGHT = 137;
+const ROD_TIP_X = 142;
+const ROD_TIP_Y = 6;
 const LINE_REST = 14;
 /** How deep the hull sits in the water, measured from the surface line. */
-const HULL_DIP = 10;
+const HULL_DIP = 23;
 
 /**
  * Where the rod tip sits inside the boat's box. Mirroring the boat mirrors its
@@ -849,36 +879,16 @@ function RobotBoat({ state, target, catches, waterWidth, waterHeight, facing = 1
       onUpdate={onMove}
       style={{ width: BOAT_WIDTH, height: BOAT_HEIGHT, top: boatTop }}
     >
-      {/* The robot's basket is scenery: the catch is counted and shown in the
-          panel's basket, so nothing piles up in this one. */}
-      <div className="mf-boat-basket">
-        <span className="mf-boat-basket-rim" />
-        <span className="mf-boat-basket-body" />
-      </div>
-
-      <img className="mf-boat-robot" src={robotUrl} alt="" />
-
-      <div className="mf-boat-hull">
-        <svg viewBox="0 0 112 40" aria-hidden="true">
-          <defs>
-            <linearGradient id="mf-boat-paint" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#ff8a5c" />
-              <stop offset=".55" stopColor="#f4622f" />
-              <stop offset="1" stopColor="#d1461c" />
-            </linearGradient>
-          </defs>
-          <path d="M2 7 C2 7 26 3 56 3 C86 3 110 7 110 7 L98 30 C94 36 88 38 82 38 L30 38 C24 38 18 36 14 30 Z" fill="url(#mf-boat-paint)" />
-          <path d="M2 7 C2 7 26 3 56 3 C86 3 110 7 110 7 L107 13 C107 13 84 9 56 9 C28 9 5 13 5 13 Z" fill="#fff3ea" opacity=".92" />
-          <path d="M18 22 H94" stroke="rgba(255,255,255,.34)" strokeWidth="3" strokeLinecap="round" />
-        </svg>
-      </div>
-
+      {/* The rod sits behind the artwork, so it comes out from behind the raised
+          hand. The count under the boat is the basket; nothing piles up here. */}
       <div className="mf-boat-rod">
-        <svg viewBox="0 0 157 87" aria-hidden="true">
-          <path d="M62 56 C88 48 110 27 123 3" fill="none" stroke="#8a5a2b" strokeWidth="4" strokeLinecap="round" />
-          <path d="M62 56 C88 48 110 27 123 3" fill="none" stroke="rgba(255,255,255,.28)" strokeWidth="1.4" strokeLinecap="round" />
+        <svg viewBox="0 0 150 137" aria-hidden="true">
+          <path d="M62 110 C92 84 120 46 142 6" fill="none" stroke="#7a4a1e" strokeWidth="4.4" strokeLinecap="round" />
+          <path d="M62 110 C92 84 120 46 142 6" fill="none" stroke="rgba(255,226,170,.55)" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
       </div>
+
+      <img className="mf-boat-art" src={mascotUrl} alt="" draggable="false" />
 
       <motion.div
         className="mf-boat-line"
@@ -922,7 +932,7 @@ function RobotBoat({ state, target, catches, waterWidth, waterHeight, facing = 1
 
       {/* Mirrored back so the caption stays readable when the boat turns. */}
       <span className="mf-boat-count" style={{ transform: `scaleX(${facing})` }}>
-        {copy.basket} · {catches.length}
+        {copy.basket}: {catches.length}
       </span>
     </motion.div>
   );
@@ -982,20 +992,24 @@ function CatchBasket({ catches, copy, reduceMotion = false }) {
           <svg viewBox="0 0 160 80" aria-hidden="true">
             <defs>
               <linearGradient id="mf-catch-wood" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#d08a3b" />
-                <stop offset="1" stopColor="#8a4a18" />
+                <stop offset="0" stopColor="#e3a553" />
+                <stop offset="1" stopColor="#a8601f" />
               </linearGradient>
+              <pattern id="mf-catch-weave" width="14" height="11" patternUnits="userSpaceOnUse">
+                <path d="M0 5.5 H14" stroke="rgba(88,42,6,.34)" strokeWidth="2.4" />
+                <path d="M3.5 0 V5.5 M10.5 5.5 V11" stroke="rgba(88,42,6,.3)" strokeWidth="2.2" />
+              </pattern>
             </defs>
             <path
               d="M22 26 H138 L129 72 C128 77 124 79 119 79 H41 C36 79 32 77 31 72 Z"
               fill="url(#mf-catch-wood)"
-              stroke="#6f3c18"
+              stroke="#7a4310"
               strokeWidth="3"
               strokeLinejoin="round"
             />
-            <path d="M37 45 H123 M40 59 H120" stroke="rgba(92,46,10,.34)" strokeWidth="2.6" strokeLinecap="round" />
-            <path d="M58 30 L54 76 M80 29 L80 77 M102 30 L106 76" stroke="rgba(92,46,10,.2)" strokeWidth="2.4" strokeLinecap="round" />
-            <rect x="10" y="17" width="140" height="17" rx="8.5" fill="#e7a64e" stroke="#6f3c18" strokeWidth="3" />
+            <path d="M22 26 H138 L129 72 C128 77 124 79 119 79 H41 C36 79 32 77 31 72 Z" fill="url(#mf-catch-weave)" />
+            <rect x="10" y="17" width="140" height="17" rx="8.5" fill="#f6c25a" stroke="#7a4310" strokeWidth="3" />
+            <path d="M20 22.5 H140" stroke="rgba(255,255,255,.55)" strokeWidth="2.4" strokeLinecap="round" />
           </svg>
         </div>
       </div>
@@ -1236,6 +1250,7 @@ function Game({ finish, copy, exitLabel, onExit, difficulty, profile = DEFAULT_G
     <main className="mf-play">
       <header className="mf-hud">
         {onExit && <ExitButton onClick={onExit} label={exitLabel} iconOnly />}
+        <Sign />
         <div className="mf-hud-stats">
           <button
             type="button"
@@ -1290,13 +1305,15 @@ function Game({ finish, copy, exitLabel, onExit, difficulty, profile = DEFAULT_G
             <span className="mf-sky-sun" />
             <span className="mf-sky-cloud cloud-one" />
             <span className="mf-sky-cloud cloud-two" />
+            <span className="mf-sky-cloud cloud-three" />
+            <div className="mf-sky-isle left"><Island id="mf-isl-l" /></div>
+            <div className="mf-sky-isle right"><Island id="mf-isl-r" small flip /></div>
           </div>
 
           {/* Everything below the surface lives here, so the ambient water
               effects never bleed up into the sky. */}
           <div className="mf-water-body" aria-hidden="true">
             <div className="water-shine" />
-            <div className="water-dots" />
             {Array.from({ length: 13 }).map((_, i) => (
               <motion.span
                 className={`ambient-bubble bubble-${i}`}
@@ -1310,7 +1327,7 @@ function Game({ finish, copy, exitLabel, onExit, difficulty, profile = DEFAULT_G
           <SeaFloor />
           {!reduceMotion && <LightRays />}
 
-          <div className="mf-water-surface" aria-hidden="true" />
+          <WaveSurface className="mf-surface-wave" />
 
           <Aquarium
             containerRef={waterRef}
@@ -1384,13 +1401,15 @@ function Game({ finish, copy, exitLabel, onExit, difficulty, profile = DEFAULT_G
           {/* The clock lives with the question rather than among the header
               chips: it is the thing the player is racing, so it gets room. */}
           <div className={`mf-timer ${time < 10 ? "is-critical" : time < 20 ? "is-low" : ""}`}>
-            <div className="mf-timer-head">
-              <Clock3 />
-              <span>{copy.timeLeft}</span>
-              <strong>{time.toFixed(1)}{copy.seconds}</strong>
-            </div>
-            <div className="mf-timer-track">
-              <i style={{ width: `${Math.max(0, Math.min(100, (time / ROUND_SECONDS) * 100))}%` }} />
+            <span className="mf-timer-icon"><Hourglass /></span>
+            <div className="mf-timer-main">
+              <div className="mf-timer-head">
+                <span>{copy.timeLeft}</span>
+                <strong>{time.toFixed(1)}{copy.seconds}</strong>
+              </div>
+              <div className="mf-timer-track">
+                <i style={{ width: `${Math.max(0, Math.min(100, (time / ROUND_SECONDS) * 100))}%` }} />
+              </div>
             </div>
           </div>
 
@@ -1404,6 +1423,7 @@ function Game({ finish, copy, exitLabel, onExit, difficulty, profile = DEFAULT_G
             <span className="mf-question-kicker">{copy.question}</span>
             <strong>{question.text}{question.text.includes("=") || question.text.endsWith("?") ? "" : " = ?"}</strong>
             <small>{copy.pointsNormal}</small>
+            <Sparks className="s-q" />
           </motion.div>
 
           <div className="mf-panel-hint">
@@ -1435,58 +1455,101 @@ function Results({ result, restart, onExit, copy }) {
         ? text.fantastic
         : text.nice;
   const stats = [
-    { icon: <Star fill="currentColor" aria-hidden="true" />, value: result.score, label: text.points, delay: 0.14 },
-    { icon: <Fish aria-hidden="true" />, value: result.correct, label: text.fish, delay: 0.21 },
-    { icon: <Flame fill="currentColor" aria-hidden="true" />, value: result.bestStreak, label: text.streak, delay: 0.28 },
+    { icon: <Star fill="currentColor" className="i-star" aria-hidden="true" />, value: result.score, label: text.points, delay: 0.3 },
+    { icon: <Fish className="i-fish" aria-hidden="true" />, value: result.correct, label: text.fish, delay: 0.38 },
+    { icon: <Flame fill="currentColor" className="i-flame" aria-hidden="true" />, value: result.bestStreak, label: text.streak, delay: 0.46 },
   ];
   return (
-    <main className="result-page">
-      {onExit && (
-        <div className="result-nav">
-          <ExitButton onClick={onExit} label={copy.exit} />
-        </div>
-      )}
+    <main className="mf-intro mf-result">
       <motion.section
-        initial={reduceMotion ? false : { opacity: 0, y: 36, scale: 0.96 }}
+        className="mf-intro-modal"
+        initial={reduceMotion ? false : { opacity: 0, y: 30, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ type: "spring", stiffness: 180, damping: 20 }}
-        className="result-card"
+        transition={{ type: "spring", stiffness: 190, damping: 24 }}
       >
-        <div className="trophy-wrap">
-          <CelebrationStar reduceMotion={reduceMotion} />
-          <span aria-hidden="true">🏆</span>
-        </div>
-        <p className="eyebrow">{text.complete}</p>
-        <h1>{grade}</h1>
-        <p>{text.summary}</p>
-        <div className="result-stats">
-          {stats.map((item) => (
-            <motion.div
-              key={item.label}
-              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.26, delay: item.delay, ease: "easeOut" }}
+        <Sign />
+
+        <div className="mf-intro-panel">
+          <div className="mf-panel-bg" aria-hidden="true">
+            <Ambient />
+            <Scenery />
+            <div className="mf-result-chest"><Chest /></div>
+          </div>
+
+          {onExit && (
+            <button type="button" className="mf-round-btn is-end mf-result-x" onClick={onExit} aria-label={copy.exit}>
+              <X size={24} strokeWidth={3.4} aria-hidden="true" />
+            </button>
+          )}
+
+          <div className="mf-result-body">
+            <div className="mf-result-hero" aria-hidden="true">
+              <motion.img
+                className="mf-result-mascot"
+                src={mascotUrl}
+                alt=""
+                draggable="false"
+                animate={reduceMotion ? undefined : { y: [0, -8, 0], rotate: [0, -2, 0] }}
+                transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+              />
+              <div className="mf-result-trophy">
+                <span className="mf-result-rays" />
+                <motion.div
+                  className="mf-result-cup"
+                  initial={reduceMotion ? false : { scale: 0.3, rotate: -10, opacity: 0 }}
+                  animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                  transition={{ type: "spring", stiffness: 170, damping: 12, delay: 0.1 }}
+                >
+                  <Trophy />
+                </motion.div>
+              </div>
+              <Star className="mf-result-star s1" fill="currentColor" />
+              <Star className="mf-result-star s2" fill="currentColor" />
+              <Star className="mf-result-star s3" fill="currentColor" />
+              <Star className="mf-result-star s4" fill="currentColor" />
+              <motion.div
+                className="mf-result-fish"
+                animate={reduceMotion ? undefined : { y: [0, -12, 0], rotate: [-14, -6, -14] }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+              >
+                <FishArtwork variant="orange" idPrefix="result-fish" />
+              </motion.div>
+            </div>
+
+            <p className="mf-result-ribbon"><span>{text.complete}</span></p>
+            <h1 className="mf-result-title">{grade}</h1>
+            <p className="mf-result-text">{text.summary}</p>
+
+            <div className="mf-result-stats">
+              {stats.map((item) => (
+                <motion.div
+                  key={item.label}
+                  initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.28, delay: item.delay, ease: "easeOut" }}
+                >
+                  {item.icon}
+                  <b>{item.value}</b>
+                  <span>{item.label}</span>
+                </motion.div>
+              ))}
+            </div>
+
+            <div className="mf-result-note" role="status">
+              <Sparkles size={20} aria-hidden="true" />
+              <span>{result.bestStreak >= 5 ? text.streakNote : text.retryNote}</span>
+            </div>
+
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.025, y: -2 }}
+              whileTap={{ scale: 0.96, y: 3 }}
+              className="mf-btn mf-btn--gold mf-result-again"
+              onClick={restart}
             >
-              {item.icon}
-              <b>{item.value}</b>
-              <span>{item.label}</span>
-            </motion.div>
-          ))}
-        </div>
-        <div className="result-message" role="status">
-          <Sparkles size={19} aria-hidden="true" />
-          <span>{result.bestStreak >= 5 ? text.streakNote : text.retryNote}</span>
-        </div>
-        <div className="result-actions">
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.025, y: -2 }}
-            whileTap={{ scale: 0.96, y: 3 }}
-            className="primary-button"
-            onClick={restart}
-          >
-            <RotateCcw size={18} aria-hidden="true" /> {text.again}
-          </motion.button>
+              <RotateCcw size={20} strokeWidth={3} aria-hidden="true" /> {text.again}
+            </motion.button>
+          </div>
         </div>
       </motion.section>
     </main>

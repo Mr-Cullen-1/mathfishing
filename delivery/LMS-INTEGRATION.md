@@ -11,7 +11,7 @@ Format Bridge Master va Block Puzzle bilan bir xil: LMS bitta `MathFishing.jsx` 
 | `MathFishing.jsx` | LMSga yuklanadigan to‘liq o‘yin |
 | `LMS-INTEGRATION.md` | Ushbu hujjat; LMSga kontent sifatida yuklash shart emas |
 
-JSX ichida: o‘zbekcha matnlar, CSS, robot rasmi (data URI), SVG baliqlar/dengiz sahnasi, 2D animatsiyalar (framer-motion + CSS), sintezlangan ovoz (Web Audio), savol generatori va o‘yin mantig‘i. Qo‘shimcha CSS/rasm/font/ovoz fayli, CDN, tashqi so‘rov yoki `localStorage` talab qilinmaydi. Shrift: `Aeonik → Nunito → Inter → Segoe UI → system-ui` zanjiri (hech biri faylga joylanmagan; qaysi biri bo‘lsa, shuni ishlatadi).
+JSX ichida: o‘zbekcha matnlar, CSS, maskot rasmi (data URI), SVG baliqlar/dengiz sahnasi, 2D animatsiyalar (framer-motion + CSS), sintezlangan ovoz (Web Audio), savol generatori va o‘yin mantig‘i. Qo‘shimcha CSS/rasm/font/ovoz fayli, CDN, tashqi so‘rov yoki `localStorage` talab qilinmaydi. Shrift: `Aeonik → Nunito → Inter → Segoe UI → system-ui` zanjiri (hech biri faylga joylanmagan; qaysi biri bo‘lsa, shuni ishlatadi).
 
 ## 2. Fayl formati va runtime
 
@@ -40,7 +40,7 @@ import Game, { mathFishingManifest } from "./MathFishing.jsx";
 | Brauzer | Canvas shart emas; `ResizeObserver`, `requestAnimationFrame`, CSS `dvh`, Web Audio (ixtiyoriy) |
 | Ovoz | Faqat «Baliq ovini boshlash» tugmasi bosilgach yoqiladi; ishlamasa o‘yin jim davom etadi |
 | Mount | Client-side `createRoot`; SSR kerak emas. Komponent o‘zi React root yaratmaydi |
-| Hajm | ≈ 570 KB (upload limiti ≥ 5 MiB tavsiya) |
+| Hajm | ≈ 1,0 MB, shundan maskot rasmi ≈ 310 KB (upload limiti ≥ 5 MiB tavsiya) |
 | CSP | `eval` / `new Function` ishlatilmaydi. Inline CSS komponent ichidagi `<style>` elementida (`styleNonce` propi qo‘llab-quvvatlanadi) |
 
 Barcha CSS qoidalari `.mf-app` ildiziga o‘ralgan va `@keyframes` nomlari `mf-` bilan boshlanadi, shuning uchun o‘yin host sahifaning stillariga tegmaydi. Shunday bo‘lsa-da, tavsiya — alohida iframe.
@@ -161,13 +161,13 @@ Eksport faylini qo‘lda tahrirlash o‘rniga source’ni o‘zgartirib qayta ek
 
 ## 9. Tekshiruv natijalari
 
-Joriy eksport: **579 566 bayt**, SHA-256 `191cc192f22c5a99adf0cbb11b7dad0ba5300beb87d40c65419e9c3cf3826ef7` (qayta eksportda o‘zgarmadi; har eksportdan keyin `npm run check:lms` joriy qiymatni chiqaradi).
+Joriy eksport: **1 026 177 bayt**, SHA-256 `0813d5c0d44dfc10e7a08e136ffbc01f4c56fcb8570193fa12e44ef1e3cccd87` (har eksportdan keyin `npm run check:lms` joriy qiymatni chiqaradi).
 
-Bajarilgan (Chrome, headless, mahalliy QA serveri — `sandbox="allow-scripts"` iframe va yuqoridagi CSP bilan):
+Bajarilgan (Chrome, headless, mahalliy QA serveri — `sandbox="allow-scripts"` iframe va yuqoridagi CSP bilan; dizayn yangilanishidan keyin qayta o‘tkazildi):
 
-- `check:lms` o‘tdi: yagona `react` importi, `default` + `mathFishingManifest` eksporti, 18 ta `mf-` keyframes, hamma CSS selektori `.mf-app` ichida.
-- To‘liq raund: 33 ta to‘g‘ri javob, hisob 174 (165 + 9 bonus); bitta `completed` callback (payload’da `mode` yo‘q), eventlar ketma-ketligi `game_opened → round_started → round_completed`; «Yana o‘ynash» yangi sessiya ochdi; «Chiqish» `exited` yubordi.
-- 1366×768, 820×1000 va 360×780 oynalarida o‘yin boshlandi va javoblar tutildi; ekran suratlari ko‘rib chiqildi.
-- Tashqi tarmoq so‘rovi 0 ta, o‘yin tomonidan konsol xatosi/ogohlantirishi yo‘q.
+- `check:lms` o‘tdi: yagona `react` importi, `default` + `mathFishingManifest` eksporti, 19 ta `mf-` keyframes, hamma CSS selektori `.mf-app` ichida.
+- Haqiqiy raund (60 soniya, real vaqtda): kirish → sanoq → o‘yin; 7 ta to‘g‘ri va 1 ta xato javob tanlandi, hisob 39 (35 + 4 bonus), eng uzun seriya 7. Bitta `completed` callback, eventlar ketma-ketligi `ready → game_opened → round_started → completed → round_completed`; «Yana o‘ynash» yangi sessiya boshladi (`round_started`), «Chiqish» `game_exited` va `exited` yubordi. `attempts === correctAnswers + wrongAnswers`.
+- Ekranlar ko‘zdan kechirildi: kirish (4 qadam), sanoq, o‘yin va natija — 1366×768 va 390×844 da; kirish va o‘yin yana 820×1180 va 740×360 da; natija 360×640 da.
+- Tashqi tarmoq so‘rovi 0 ta; o‘yin freymida konsol xatosi, ogohlantirish yoki CSP buzilishi yo‘q.
 
 **Bajarilmagan:** haqiqiy LMS, auth/backend, durable outbox/ACK, haqiqiy Android/iPhone va Safari, ovozning eshitilishi (faqat kod darajasida), ekran o‘qish dasturi bilan tekshiruv. Ular LMS dev jamoasining qabul mezonlari bo‘lib qoladi.
